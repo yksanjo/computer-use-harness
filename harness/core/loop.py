@@ -75,10 +75,18 @@ class SensePlanActLoop:
             state.step = step
 
             # 1. SENSE
-            state.screenshot_b64 = self.capturer.capture_b64()
+            try:
+                state.screenshot_b64 = self.capturer.capture_b64()
+            except Exception as exc:
+                console.print(f"[red]Capture failed:[/red] {exc}")
+                break
 
             # 2. PLAN
-            action: Action = self.provider.decide(state)
+            try:
+                action: Action = self.provider.decide(state)
+            except Exception as exc:
+                console.print(f"[red]Provider error:[/red] {exc}")
+                break
 
             # 3. LOG (before execution so a crash still records intent)
             entry = HistoryEntry(
@@ -102,11 +110,18 @@ class SensePlanActLoop:
                 break
 
             # 5. ACT
-            self.controller.execute(action)
+            try:
+                self.controller.execute(action)
+            except Exception as exc:
+                console.print(f"[red]Action failed:[/red] {exc}")
+                break
 
             # 6. NOTIFY (required by Anthropic's turn structure)
-            post_screenshot = self.capturer.capture_b64()
-            self.provider.notify_result(state, action, post_screenshot)
+            try:
+                post_screenshot = self.capturer.capture_b64()
+                self.provider.notify_result(state, action, post_screenshot)
+            except Exception as exc:
+                console.print(f"[yellow]Notify failed (continuing):[/yellow] {exc}")
 
             # 7. UPDATE BELIEF STATE
             state.history.append(entry)

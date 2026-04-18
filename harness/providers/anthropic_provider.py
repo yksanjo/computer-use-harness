@@ -42,9 +42,22 @@ class AnthropicProvider(BaseProvider):
             ],
         })
 
-        # Sliding window to bound token cost
+        # Sliding window to bound token cost.
+        # Must not start with a tool_result — that would be invalid without a preceding tool_use.
         if len(self._messages) > 10:
-            self._messages = self._messages[-10:]
+            trimmed = self._messages[-10:]
+            # Walk forward until we find a user turn that is NOT a tool_result
+            for i, msg in enumerate(trimmed):
+                content = msg.get("content", [])
+                is_tool_result = (
+                    msg.get("role") == "user"
+                    and isinstance(content, list)
+                    and any(c.get("type") == "tool_result" for c in content)
+                )
+                if not is_tool_result:
+                    trimmed = trimmed[i:]
+                    break
+            self._messages = trimmed
 
         try:
             response = self._client.beta.messages.create(
