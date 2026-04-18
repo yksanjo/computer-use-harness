@@ -2,6 +2,8 @@
 
 A model-agnostic computer use agent built on a robotics-style **sense → plan → act** loop.
 
+![demo](docs/demo.svg)
+
 Swap providers (Anthropic, OpenAI, Gemini) without touching the loop. Record every session. Replay any session. Keep API keys encrypted at rest.
 
 ```
